@@ -1,0 +1,22 @@
+# the built binary
+/dye-chemical-rsl-zdhc-mrsl-compliance
+/dye-chemical-rsl-zdhc-mrsl-compliance.exe
+
+# the register — this is the factory's own chemical inventory, its suppliers and
+# its test reports. It is never committed.
+*-data.json
+*-data.json.tmp-*
+chemical-inventory.csv
+compliance-pack.csv
+compliance-pack.txt
+restricted-list.csv
+
+# scratch space for local test runs
+.tmp/
+
+# editor and OS litter
+.DS_Store
+*.swp
+*~
+.idea/
+.vscode/

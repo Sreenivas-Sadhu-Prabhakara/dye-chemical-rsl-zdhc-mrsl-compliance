@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'; connect-src 'self'">
+<meta name="robots" content="noindex, nofollow">
+<title>Dye &amp; Chemical RSL / ZDHC MRSL Compliance Register · Open MSME</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> Dye &amp; Chemical Compliance <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <span class="tag" id="data-file" title="Where your register is stored"></span>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Textiles · dye houses, printers and exporters · India and the Philippines</p>
+    <h1>Dye and chemical compliance register, with the list version on every verdict</h1>
+    <p class="lede">Every dye, auxiliary, pigment and finish in one append-only register, with its supplier, its CAS number, its test reports and when they run out — so that before a drum goes into a buyer's order you can say which list it was checked against, at which version, and whether that report still covers the days the goods are being dyed.</p>
+    <div class="who">
+      <span class="pill">Dye houses, printers, processors, exporters</span>
+      <span class="pill reg">ZDHC MRSL · REACH (Reg. 1907/2006) · the azo-colourant restriction</span>
+      <span class="pill">No list data ships with this tool</span>
+    </div>
+  </section>
+
+  <div class="noticebox" id="no-lists" hidden>
+    <strong>No restricted substance list has been loaded.</strong>
+    Until you load your own copy of each list you are held to, this tool will not mark one single chemical as safe — every chemical reads <em>unassessed</em>, and that is not the same as nothing being restricted. Start under <em>Restricted lists</em>.
+  </div>
+
+  <div class="noticebox bad" id="chain-broken" hidden>
+    <strong>This register's own hash chain does not verify.</strong>
+    <span id="chain-detail"></span>
+  </div>
+
+  <div class="siteline">
+    <div class="field">
+      <label for="asof">As of <span class="hint">leave at today, or ask about the day an order was dyed</span></label>
+      <div class="inp"><input type="date" id="asof"></div>
+    </div>
+    <div class="field">
+      <label for="recorder">Recording as <span class="hint">goes on every entry you make and cannot be changed afterwards</span></label>
+      <div class="inp"><input type="text" id="recorder" placeholder="your name"></div>
+    </div>
+  </div>
+
+  <nav class="tabs seg" aria-label="Sections">
+    <button type="button" data-tab="gate" aria-pressed="true">Can this order go?</button>
+    <button type="button" data-tab="register" aria-pressed="false">Chemical register</button>
+    <button type="button" data-tab="chemical" aria-pressed="false">Add a chemical or a report</button>
+    <button type="button" data-tab="lists" aria-pressed="false">Restricted lists</button>
+    <button type="button" data-tab="orders" aria-pressed="false">Buyers' orders</button>
+    <button type="button" data-tab="pack" aria-pressed="false">Compliance pack</button>
+    <button type="button" data-tab="audit" aria-pressed="false">The register itself</button>
+    <button type="button" data-tab="data" aria-pressed="false">Data &amp; settings</button>
+  </nav>
+
+  <p class="flash" id="flash" role="status" aria-live="polite" hidden></p>
+
+  <!-- ───────── the gate ───────── -->
+  <section class="card panel" id="panel-gate">
+    <h2>Is every chemical on this order one that may be in it?</h2>
+    <p class="hint">Answered against the list versions <em>the buyer named</em> — not against whatever you happen to have loaded — and over the whole production window, because a report that lapses halfway through does not cover the order.</p>
+    <div class="row2">
+      <div class="field">
+        <label for="gate-order">Order</label>
+        <select id="gate-order"></select>
+      </div>
+      <div class="field">
+        <label for="gate-chemical">Check one chemical before it goes on <span class="hint">it need not be on the order yet</span></label>
+        <select id="gate-chemical"></select>
+      </div>
+    </div>
+    <div class="btnrow">
+      <button class="btn primary" type="button" id="gate-run">Check this order</button>
+      <button class="btn ghost" type="button" id="gate-one">Check that chemical against it</button>
+    </div>
+    <div id="gate-answer"></div>
+  </section>
+
+  <!-- ───────── the register board ───────── -->
+  <section class="card panel" id="panel-register" hidden>
+    <h2>Every chemical, worst first</h2>
+    <div class="counts" id="board-counts"></div>
+    <div id="board-headline"></div>
+    <div class="tablewrap">
+      <table class="breakdown board" id="board-table">
+        <thead>
+          <tr><th>Status</th><th>Chemical</th><th>CAS</th><th>Supplier</th><th>Checked against</th><th>Report</th><th>Expiry</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="empty" id="board-empty" hidden>No chemicals are on the register yet. That is not a clean result — it is an empty one.</p>
+    <p class="note">This board is measured against the <strong>most recently loaded version</strong> of each list you hold. An order is measured against the versions its buyer named, which can be a different and stricter question — see <em>Can this order go?</em></p>
+    <p class="note">Absence from a loaded list is <strong>not</strong> a clearance. A chemical is cleared here only by a current laboratory or certification report naming the list and the version it was tested against. Everything else is unassessed, expired, or restricted, and each says which.</p>
+  </section>
+
+  <!-- ───────── chemicals, reports, declarations ───────── -->
+  <section class="card panel" id="panel-chemical" hidden>
+    <h2>Add a chemical</h2>
+    <p class="hint">A drum in the storeroom. Nothing here can be edited afterwards — a mistake is corrected with a new entry that supersedes this one and says why, and both stay in the register.</p>
+    <form id="chemical-form" autocomplete="off">
+      <div class="row2">
+        <div class="field">
+          <label for="c-id">Short code <span class="hint">lower case, hyphens, how you will refer to it</span></label>
+          <div class="inp"><input type="text" id="c-id" required placeholder="everzol-red-rb"></div>
+        </div>
+        <div class="field">
+          <label for="c-event">Received on <span class="hint">the day it came in, not today</span></label>
+          <div class="inp"><input type="date" id="c-event" required></div>
+        </div>
+      </div>
+      <div class="field">
+        <label for="c-trade">Trade name, as printed on the drum</label>
+        <div class="inp"><input type="text" id="c-trade" required placeholder="Everzol Red RB 150%"></div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="c-chemname">Chemical or colour index name <span class="hint">optional</span></label>
+          <div class="inp"><input type="text" id="c-chemname"></div>
+        </div>
+        <div class="field">
+          <label for="c-cas">CAS number <span class="hint">leave empty if the formulation has none of its own</span></label>
+          <div class="inp"><input type="text" id="c-cas" placeholder="7732-18-5"></div>
+        </div>
+      </div>
+      <p class="note" id="cas-note">A CAS number carries a check digit, so this tool can tell a transposed one from a real one before it is stored. It is checked as you type.</p>
+      <div class="row2">
+        <div class="field">
+          <label for="c-supplier">Supplier</label>
+          <div class="inp"><input type="text" id="c-supplier" placeholder="the company on the invoice"></div>
+        </div>
+        <div class="field">
+          <label for="c-form">What it is</label>
+          <select id="c-form">
+            <option value="">— not recorded —</option>
+            <option value="reactive dye">reactive dye</option>
+            <option value="disperse dye">disperse dye</option>
+            <option value="vat dye">vat dye</option>
+            <option value="direct dye">direct dye</option>
+            <option value="acid dye">acid dye</option>
+            <option value="sulphur dye">sulphur dye</option>
+            <option value="pigment">pigment</option>
+            <option value="print paste or binder">print paste or binder</option>
+            <option value="auxiliary">auxiliary</option>
+            <option value="finish">finish</option>
+            <option value="other">other</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label for="c-location">Where it is kept <span class="hint">the rack or the room, so somebody can go and find it</span></label>
+        <div class="inp"><input type="text" id="c-location" placeholder="store 2, rack B"></div>
+      </div>
+      <div class="btnrow">
+        <button class="btn primary" type="submit">Add this chemical</button>
+      </div>
+    </form>
+
+    <h3 class="sub">File a test report against a chemical</h3>
+    <p class="hint">The report is what clears anything in this tool. Record which list and which version it was tested against — exactly as printed on the report, not the version you are held to — and the date it runs to. No report is uploaded; you record where the paper is.</p>
+    <form id="report-form" autocomplete="off">
+      <div class="row2">
+        <div class="field">
+          <label for="r-chemical">Chemical</label>
+          <select id="r-chemical" required></select>
+        </div>
+        <div class="field">
+          <label for="r-event">Filed on</label>
+          <div class="inp"><input type="date" id="r-event" required></div>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="r-number">Report or certificate number</label>
+          <div class="inp"><input type="text" id="r-number" required></div>
+        </div>
+        <div class="field">
+          <label for="r-lab">Laboratory or certifier</label>
+          <div class="inp"><input type="text" id="r-lab" required></div>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="r-list">Tested against which list</label>
+          <select id="r-list" required></select>
+        </div>
+        <div class="field">
+          <label for="r-version">At which version <span class="hint">as printed on the report</span></label>
+          <div class="inp"><input type="text" id="r-version" required></div>
+        </div>
+      </div>
+      <div class="row3">
+        <div class="field">
+          <label for="r-issued">Issued on</label>
+          <div class="inp"><input type="date" id="r-issued" required></div>
+        </div>
+        <div class="field">
+          <label for="r-expires">Runs to <span class="hint">leave empty if the report prints no expiry</span></label>
+          <div class="inp"><input type="date" id="r-expires"></div>
+        </div>
+        <div class="field">
+          <label for="r-outcome">The laboratory's conclusion</label>
+          <select id="r-outcome" required>
+            <option value="">— choose —</option>
+            <option value="pass">passed against that list</option>
+            <option value="fail">failed against that list</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label for="r-kept">Where the report is kept <span class="hint">a path or a note in your own words; nothing is uploaded</span></label>
+        <div class="inp"><input type="text" id="r-kept" placeholder="reports/2026/R-1184.pdf"></div>
+      </div>
+      <div class="btnrow">
+        <button class="btn primary" type="submit">File this report</button>
+      </div>
+      <p class="note">This tool does not decide whether a test result meets a limit. The laboratory does that, against the list version printed on its report. What this tool keeps is which version, which report, and when it runs out.</p>
+    </form>
+
+    <h3 class="sub">Record a supplier's declaration, or a programme status</h3>
+    <p class="hint">A supplier's letter saying a dye is free of restricted azo amines is a <strong>claim</strong>, not a test result, and this tool will never treat one as clearance. A ZDHC Gateway or bluesign level is transcribed from that programme's own paper — this tool holds no copy of their criteria and verifies nothing.</p>
+    <form id="claim-form" autocomplete="off">
+      <div class="row2">
+        <div class="field">
+          <label for="d-chemical">Chemical</label>
+          <select id="d-chemical" required></select>
+        </div>
+        <div class="field">
+          <label for="d-type">What kind of record</label>
+          <select id="d-type" required>
+            <option value="declaration-recorded">a supplier's own declaration</option>
+            <option value="programme-status">a programme conformance level</option>
+          </select>
+        </div>
+      </div>
+      <div class="row2" id="d-declaration-fields">
+        <div class="field">
+          <label for="d-claim">What is claimed, in their words</label>
+          <div class="inp"><input type="text" id="d-claim" placeholder="free of restricted azo amines"></div>
+        </div>
+        <div class="field">
+          <label for="d-by">Who claims it</label>
+          <div class="inp"><input type="text" id="d-by" placeholder="the supplier, by name"></div>
+        </div>
+      </div>
+      <div id="d-programme-fields" hidden>
+        <div class="row3">
+          <div class="field">
+            <label for="d-programme">Programme, as named on the paper</label>
+            <div class="inp"><input type="text" id="d-programme" placeholder="ZDHC Gateway"></div>
+          </div>
+          <div class="field">
+            <label for="d-level">Level, transcribed exactly</label>
+            <div class="inp"><input type="text" id="d-level" placeholder="as printed on the certificate"></div>
+          </div>
+          <div class="field">
+            <label for="d-reference">Reference or certificate number</label>
+            <div class="inp"><input type="text" id="d-reference"></div>
+          </div>
+        </div>
+        <div class="field">
+          <label for="d-expires">Recorded expiry <span class="hint">optional</span></label>
+          <div class="inp"><input type="date" id="d-expires"></div>
+        </div>
+      </div>
+      <div class="field">
+        <label for="d-event">Dated</label>
+        <div class="inp"><input type="date" id="d-event" required></div>
+      </div>
+      <div class="btnrow">
+        <button class="btn primary" type="submit">Record it</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- ───────── restricted lists ───────── -->
+  <section class="card panel" id="panel-lists" hidden>
+    <h2>The lists you are held to</h2>
+    <p class="hint"><strong>This tool ships no restricted substance data at all</strong> — not one CAS number and not one limit. The ZDHC MRSL and a brand's own RSL are that organisation's documents, versioned and in some cases confidential to their suppliers; the REACH candidate list is published and revised about twice a year; the restricted azo amines are an enumerated set in a named instrument. A list remembered wrongly is far worse than no list at all, so you load your own copy of each one and this tool stamps it with the name, version and date you loaded it under.</p>
+
+    <div id="lists-loaded"></div>
+
+    <h3 class="sub">Load a list</h3>
+    <p class="hint">Download the template, transcribe your own copy into it — substance, CAS number, the limit exactly as printed, as text — and load it back. A CAS number that fails its own check digit fails the whole file: a list that is one substance short is worse than no list at all.</p>
+    <div class="btnrow">
+      <a class="btn ghost" id="template-link" href="api/list-template.csv" download="restricted-list.csv">Download the template</a>
+    </div>
+    <form id="list-form" autocomplete="off">
+      <div class="field">
+        <label for="l-instrument">Start from a named instrument <span class="hint">this fills in the key and the name only — never any content</span></label>
+        <select id="l-instrument"></select>
+      </div>
+      <p class="note" id="l-caution"></p>
+      <div class="row2">
+        <div class="field">
+          <label for="l-key">Short key</label>
+          <div class="inp"><input type="text" id="l-key" required placeholder="zdhc-mrsl"></div>
+        </div>
+        <div class="field">
+          <label for="l-version">Version, as printed on your copy <span class="hint">required: a verdict has to be able to name it</span></label>
+          <div class="inp"><input type="text" id="l-version" required></div>
+        </div>
+      </div>
+      <div class="field">
+        <label for="l-name">The list's name, as it is published</label>
+        <div class="inp"><input type="text" id="l-name" required></div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="l-issuer">Who publishes it</label>
+          <div class="inp"><input type="text" id="l-issuer"></div>
+        </div>
+        <div class="field">
+          <label for="l-dated">The date printed on the list itself</label>
+          <div class="inp"><input type="date" id="l-dated"></div>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="l-event">Loaded on</label>
+          <div class="inp"><input type="date" id="l-event" required></div>
+        </div>
+        <div class="field">
+          <label for="l-file">Your transcribed CSV</label>
+          <input type="file" id="l-file" accept=".csv,text/csv">
+        </div>
+      </div>
+      <div class="field">
+        <label for="l-source">Where this copy came from</label>
+        <div class="inp"><input type="text" id="l-source" placeholder="the PDF in the buyer's manual, revision of 12 March, sent by e-mail"></div>
+      </div>
+      <div class="btnrow">
+        <button class="btn primary" type="submit">Load this list</button>
+      </div>
+      <div id="list-report"></div>
+    </form>
+
+    <h3 class="sub">Confirm a loaded list</h3>
+    <p class="hint">Confirming is you saying that this copy was checked, line by line, against the published or licensed document. Until a list is confirmed, every verdict resting on it is marked <strong>unverified</strong> and every pack goes out as a draft. This is deliberate: the tool will not let an unchecked transcription look like a checked one.</p>
+    <form id="confirm-form" autocomplete="off">
+      <div class="row2">
+        <div class="field">
+          <label for="k-list">Which loaded list</label>
+          <select id="k-list" required></select>
+        </div>
+        <div class="field">
+          <label for="k-event">Confirmed on</label>
+          <div class="inp"><input type="date" id="k-event" required></div>
+        </div>
+      </div>
+      <div class="field">
+        <label for="k-source">What you checked it against</label>
+        <div class="inp"><input type="text" id="k-source" required placeholder="the published PDF, version and date"></div>
+      </div>
+      <div class="btnrow">
+        <button class="btn primary" type="submit">Confirm it</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- ───────── orders ───────── -->
+  <section class="card panel" id="panel-orders" hidden>
+    <h2>Buyers' orders</h2>
+    <p class="hint">An order carries the production window the goods will be dyed in and the list versions that buyer holds you to. Both matter: a report valid today but lapsing in August does not cover an order dyed into September, and a pass against last year's version of a list is not a pass against this year's.</p>
+    <div id="orders-list"></div>
+
+    <h3 class="sub">Open an order</h3>
+    <form id="order-form" autocomplete="off">
+      <div class="row2">
+        <div class="field">
+          <label for="o-ref">Order reference</label>
+          <div class="inp"><input type="text" id="o-ref" required placeholder="PO-44821"></div>
+        </div>
+        <div class="field">
+          <label for="o-buyer">Buyer</label>
+          <div class="inp"><input type="text" id="o-buyer" required></div>
+        </div>
+      </div>
+      <div class="row3">
+        <div class="field">
+          <label for="o-from">Production starts</label>
+          <div class="inp"><input type="date" id="o-from" required></div>
+        </div>
+        <div class="field">
+          <label for="o-to">Production ends</label>
+          <div class="inp"><input type="date" id="o-to" required></div>
+        </div>
+        <div class="field">
+          <label for="o-event">Order opened on</label>
+          <div class="inp"><input type="date" id="o-event" required></div>
+        </div>
+      </div>
+      <h4 class="sub2">The list versions this buyer holds you to</h4>
+      <p class="hint">Name the version they actually specified, even if you have not loaded it — a version you have not loaded is the loudest row on the gate, and it should be.</p>
+      <div id="o-held"></div>
+      <div class="row2">
+        <div class="field">
+          <label for="o-held-key">List</label>
+          <select id="o-held-key"></select>
+        </div>
+        <div class="field">
+          <label for="o-held-version">Version they named</label>
+          <div class="inp"><input type="text" id="o-held-version"></div>
+        </div>
+      </div>
+      <div class="btnrow">
+        <button class="btn ghost" type="button" id="o-held-add">Add that requirement</button>
+      </div>
+      <div class="btnrow">
+        <button class="btn primary" type="submit">Open this order</button>
+      </div>
+    </form>
+
+    <h3 class="sub">Put a chemical on an order</h3>
+    <form id="bill-form" autocomplete="off">
+      <div class="row3">
+        <div class="field">
+          <label for="b-order">Order</label>
+          <select id="b-order" required></select>
+        </div>
+        <div class="field">
+          <label for="b-chemical">Chemical</label>
+          <select id="b-chemical" required></select>
+        </div>
+        <div class="field">
+          <label for="b-event">Dated</label>
+          <div class="inp"><input type="date" id="b-event" required></div>
+        </div>
+      </div>
+      <div class="btnrow">
+        <button class="btn primary" type="submit">Put it on the order</button>
+      </div>
+      <p class="note">Check it with <em>Can this order go?</em> first. This tool will let you record a restricted chemical against an order — the register is a record of what happened, not a lock — but it will say so loudly on every board and refuse to call the pack complete.</p>
+    </form>
+  </section>
+
+  <!-- ───────── pack ───────── -->
+  <section class="card panel" id="panel-pack" hidden>
+    <h2>The compliance pack</h2>
+    <p class="hint" id="pack-layout-note"></p>
+    <div class="row2">
+      <div class="field">
+        <label for="pack-order">For which order</label>
+        <select id="pack-order"></select>
+      </div>
+      <div class="field">
+        <label>&nbsp;</label>
+        <div class="btnrow">
+          <button class="btn primary" type="button" id="pack-run">Assemble the pack</button>
+        </div>
+      </div>
+    </div>
+    <div class="btnrow">
+      <a class="btn ghost" id="pack-txt" href="api/pack.txt">Download the printable pack</a>
+      <a class="btn ghost" id="pack-csv" href="api/pack.csv">Download it as a spreadsheet</a>
+      <button class="btn ghost" type="button" id="pack-print">Print it</button>
+    </div>
+    <div id="pack-answer"></div>
+  </section>
+
+  <!-- ───────── the register itself ───────── -->
+  <section class="card panel" id="panel-audit" hidden>
+    <h2>The register itself</h2>
+    <p class="hint">Every entry ever made, in order, with the row it supersedes and the reason. Nothing is edited and nothing is deleted: a correction is a new row that names the one it replaces, and both stay. Each row carries a SHA-256 hash of its own contents and of the row before it, so a row changed in place in the data file shows up as a break with its index named — that is what <em>tamper-evident</em> means here, and it is not the same as tamper-proof: anyone who can rewrite the whole file can rewrite every hash in it.</p>
+    <div id="chain-state"></div>
+    <div class="btnrow">
+      <a class="btn ghost" href="api/register.csv" download="chemical-register-entries.csv">Download the whole register</a>
+    </div>
+    <div class="tablewrap">
+      <table class="breakdown board" id="audit-table">
+        <thead>
+          <tr><th>#</th><th>What</th><th>Subject</th><th>Event date</th><th>Recorded (UTC)</th><th>By</th><th>Summary</th><th>Hash</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="empty" id="audit-empty" hidden>Nothing has been recorded yet.</p>
+
+    <h3 class="sub">Correct or withdraw an entry</h3>
+    <p class="hint">A correction supersedes a row and replaces it; a withdrawal supersedes it and replaces it with nothing. Either way the original stays in the register, visibly marked, and the reason is what an auditor reads.</p>
+    <form id="retract-form" autocomplete="off">
+      <div class="row3">
+        <div class="field">
+          <label for="x-seq">Entry number to withdraw</label>
+          <div class="inp"><input type="number" id="x-seq" min="1" step="1" required></div>
+        </div>
+        <div class="field">
+          <label for="x-event">Dated</label>
+          <div class="inp"><input type="date" id="x-event" required></div>
+        </div>
+        <div class="field">
+          <label for="x-reason">Why</label>
+          <div class="inp"><input type="text" id="x-reason" required></div>
+        </div>
+      </div>
+      <div class="btnrow">
+        <button class="btn primary" type="submit">Withdraw that entry</button>
+      </div>
+      <p class="note">To correct rather than withdraw, add the replacement again from its own form — a chemical whose details were typed wrongly is re-added with the same short code, and the tool will ask which entry it supersedes.</p>
+    </form>
+  </section>
+
+  <!-- ───────── data and settings ───────── -->
+  <section class="card panel" id="panel-data" hidden>
+    <h2>Data and settings</h2>
+
+    <h3 class="sub">Your factory</h3>
+    <div class="row3">
+      <div class="field">
+        <label for="f-name">Factory name</label>
+        <div class="inp"><input type="text" id="f-name"></div>
+      </div>
+      <div class="field">
+        <label for="f-locality">Town or city</label>
+        <div class="inp"><input type="text" id="f-locality"></div>
+      </div>
+      <div class="field">
+        <label for="f-market">Market</label>
+        <select id="f-market">
+          <option value="">— not recorded —</option>
+          <option value="IN">India</option>
+          <option value="PH">Philippines</option>
+          <option value="other">elsewhere</option>
+        </select>
+      </div>
+    </div>
+    <div class="btnrow">
+      <button class="btn primary" type="button" id="factory-save">Save these details</button>
+    </div>
+
+    <h3 class="sub">Export</h3>
+    <div class="btnrow">
+      <a class="btn ghost" href="api/inventory.csv" download="chemical-inventory.csv">The chemical inventory</a>
+      <a class="btn ghost" href="api/register.csv" download="chemical-register-entries.csv">The whole append-only register</a>
+    </div>
+
+    <h3 class="sub">Where your data lives</h3>
+    <p class="hint">Everything is in one JSON file. Back it up by copying that file. <strong>No report or certificate is ever uploaded or stored</strong> — each report holds a reference to where you keep the paper, and this tool never reads it. The file holds your suppliers, your formulations and your test reports, so it is written readable by its owner and nobody else.</p>
+    <pre id="data-file-full"></pre>
+
+    <h3 class="sub">The social-audit side is a different tool</h3>
+    <p class="hint">Chemical compliance is one half of what a brand audits. Workplace and social audits — the findings, the corrective action plan and its due dates — are a different register with different evidence, and a companion tool covers them. The address is plain text so you can copy it into your own browser; this tool makes no outbound request of any kind.</p>
+    <pre>Buyer Social Audit &amp; CAPA Tracker — audit findings and corrective actions
+  https://sreenivas-sadhu-prabhakara.github.io/buyer-social-audit-capa-tracker/</pre>
+
+    <h3 class="sub">What this tool is not</h3>
+    <p class="hint">It is not a certificate of compliance and it makes nobody compliant, certified or approved. It holds no restricted substance data of its own, it does no concentration arithmetic, and it decides nothing about whether a test result meets a limit — the laboratory does that, against the list version printed on its report. It knows only what you typed in: a drum that was never entered cannot appear on any board here, and a report nobody filed cannot clear anything.</p>
+    <p class="hint">Confirm every list, every version and every limit against the document your buyer actually holds you to, and against the current published text where the list is a public one. The REACH candidate list is added to roughly twice a year; a brand's RSL is usually revised annually; the MRSL is published in versions. A copy loaded a year ago is a copy a year out of date, and this tool shows you the date you loaded it for exactly that reason.</p>
+
+    <h3 class="sub">The instruments named in this tool</h3>
+    <div id="instruments"></div>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Open MSME · free tools for small businesses · MIT licensed</span>
+    <span>No network access. No accounts. Your register stays on this machine.</span>
+  </div>
+</footer>
+
+<script src="assets/app.js"></script>
+</body>
+</html>
