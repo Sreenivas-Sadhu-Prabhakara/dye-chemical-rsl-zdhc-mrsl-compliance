@@ -107,11 +107,13 @@ func (r ListRef) String() string {
 // Substance is one line the operator transcribed from their own copy of a
 // restricted substance list.
 //
-// Limit is held as TEXT, exactly as it is printed — "20 mg/kg", "not
-// detected", "sum of the listed amines ≤ 20 mg/kg". It is never parsed into a
-// number and this tool never compares a test result against it. The laboratory
-// does that, against the list version named on its report; reinterpreting a
-// limit here would be inventing one.
+// Limit is held as TEXT, exactly as it is printed on the operator's own copy,
+// whatever shape that takes — a figure with its units, "not detected", or a
+// sentence about the sum of a group. It is never parsed into a number and this
+// tool never compares a test result against it. The laboratory does that,
+// against the list version named on its report; reinterpreting a limit here
+// would be inventing one. Nowhere in this repository is a limit attached to a
+// real substance or a real list, for the same reason.
 type Substance struct {
 	Name  string `json:"name"`
 	CAS   string `json:"cas"`
